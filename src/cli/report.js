@@ -14,7 +14,9 @@ function groupByFile(issues) {
   return [...map.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 }
 
-export function renderHtmlReport({ issues, summary, cwd, generatedAt, version }) {
+export function renderHtmlReport({ issues, summary, cwd, options, generatedAt, version }) {
+  // Show what the user asked to scan, never an absolute home path.
+  const targets = options && options.paths && options.paths.length ? options.paths.join(' ') : cwd;
   const files = groupByFile(issues);
   const rows = files
     .map(([file, fileIssues]) => {
@@ -123,7 +125,7 @@ export function renderHtmlReport({ issues, summary, cwd, generatedAt, version })
 <div class="wrap">
   <header>
     <div class="brand"><h1>rtl-migrate report</h1><span class="version">v${escape(version)}</span></div>
-    <div class="meta"><code>${escape(cwd)}</code> · ${escape(generatedAt.toISOString().replace('T', ' ').slice(0, 19))} UTC${summary.fixed > 0 ? ' · fixes applied' : ''}</div>
+    <div class="meta"><code>${escape(targets)}</code> · ${escape(generatedAt.toISOString().replace('T', ' ').slice(0, 19))} UTC${summary.fixed > 0 ? ' · fixes applied' : ''}</div>
   </header>
 
   <section class="stats">
