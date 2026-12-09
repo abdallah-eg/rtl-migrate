@@ -1,0 +1,24 @@
+@tailwind utilities;
+
+.card {
+  margin-left: 12px;
+  padding-right: 8px;
+  border-left: 1px solid #e2e8f0;
+  border-top-left-radius: 8px;
+  text-align: right;
+}
+
+.receipt {
+  position: fixed;
+  left: 0;
+  top: 0;
+  float: left;
+}
+
+.notice {
+  @apply ml-2 pl-3 text-left;
+}
+
+.toolbar {
+  padding: 0 8px 0 16px;
+}

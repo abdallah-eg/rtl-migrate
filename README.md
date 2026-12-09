@@ -50,6 +50,57 @@ tool points at them and stops:
 - `space-x-*` and `divide-x-*` when the project is on Tailwind **v3** (v4 already
   compiles those to `margin-inline-start` / `border-inline-start-width`)
 
+## See it run
+
+The repo ships a small broken demo app (`examples/demo-app`, no dependencies), so
+the two-minute check needs no project of your own:
+
+```bash
+npm install
+npx rtl-migrate examples/demo-app --report
+```
+
+That prints the list and writes `rtl-report.html`:
+
+![rtl-migrate report](docs/report.png)
+
+```
+37 issues · 6 files scanned · 37 left
+Run with --fix to rewrite the 34 fixable ones automatically.
+3 need a human decision (translate, gradient, dir="ltr", shorthands).
+```
+
+Then `npx rtl-migrate examples/demo-app --fix` rewrites 34 of them, and this is a
+real diff from that run:
+
+```diff
+ .card {
+-  margin-left: 12px;
+-  padding-right: 8px;
+-  border-left: 1px solid #e2e8f0;
+-  border-top-left-radius: 8px;
+-  text-align: right;
++  margin-inline-start: 12px;
++  padding-inline-end: 8px;
++  border-inline-start: 1px solid #e2e8f0;
++  border-start-start-radius: 8px;
++  text-align: end;
+ }
+```
+
+```diff
+-<div className="absolute -top-40 -left-40 w-96 h-96 rounded-full" />
+-<span className="absolute left-3 top-2.5 text-slate-400">@</span>
+-<input className="w-full border pl-10 pr-3 py-2 text-left" />
++<div className="absolute -top-40 -start-40 w-96 h-96 rounded-full" />
++<span className="absolute start-3 top-2.5 text-slate-400">@</span>
++<input className="w-full border ps-10 pe-3 py-2 text-start" />
+```
+
+The three it leaves alone are the ones that need a human: `dir="ltr"` on the
+email field and on the amount cell, and one four-value `padding` shorthand.
+
+
 ## In ESLint
 
 The same rules ship as an ESLint plugin, so editors underline the problem while
@@ -95,6 +146,31 @@ Exit code is `1` when something is still wrong, so it works as a CI check:
 
 `node_modules`, `.next`, `dist`, `build`, `out` and `coverage` are skipped.
 
+## Tailwind v3 vs v4
+
+One utility changed sides between versions, so the CLI takes a flag. Compiled
+with the real compilers:
+
+```css
+/* Tailwind 3.4.18: physical, breaks in RTL */
+.space-x-2 > :not([hidden]) ~ :not([hidden]) {
+  margin-right: calc(0.5rem * var(--tw-space-x-reverse));
+  margin-left: calc(0.5rem * calc(1 - var(--tw-space-x-reverse)));
+}
+
+/* Tailwind 4: logical, flips with the direction */
+:where(.space-x-2 > :not(:last-child)) {
+  margin-inline-start: calc(var(--spacing) * 2);
+  margin-inline-end: calc(var(--spacing) * 2);
+}
+```
+
+So on v4 `space-x-*` and `divide-x-*` are fine and stay quiet. On v3 they are
+real bugs that need `gap-*`, and `--tailwind 3` makes the tool say so. Checked on
+a real v3 project (`vercel/commerce`, tailwind 3.4.18): with the flag it reports
+`space-x-4` in `components/cart/modal.tsx`; without it, that file looks clean.
+
+
 ## What it will not touch
 
 - strings that are not class strings (`const id = "ml-4"` is left alone)
@@ -104,11 +180,14 @@ Exit code is `1` when something is still wrong, so it works as a CI check:
 
 ## Measured on a real project
 
-A private Next.js + Tailwind ERP with Arabic UI (22 files, ~2,500 lines of
-`.tsx` and CSS): 36 physical spots found, 23 rewritten automatically across 4
-files, 13 left as decisions for a human (`dir="ltr"` on numeric cells,
-`-translate-x-1/2` centering, four-value shorthands). The run takes under a
-second.
+- A private Next.js + Tailwind ERP with an Arabic UI (22 files, ~2,500 lines of
+  `.tsx` and CSS): 36 physical spots found, 23 rewritten automatically across 4
+  files, 13 left as decisions for a human (`dir="ltr"` on numeric cells,
+  `-translate-x-1/2` centering, four-value shorthands). Under a second.
+- `shadcn-ui/ui` (Tailwind v4, 4,668 files): 3,350 findings, no crash, no parse
+  errors, and no `space-x` false alarms, which is the version flag doing its job.
+- `vercel/commerce` (Tailwind v3, 67 files): 36 findings, plus `space-x-4` when
+  run with `--tailwind 3`.
 
 ## Why logical properties
 
