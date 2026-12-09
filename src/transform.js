@@ -224,7 +224,7 @@ function reviewDeclaration(property, value) {
   if (['margin', 'padding', 'inset', 'scroll-margin', 'scroll-padding'].includes(prop) && values.length === 4) {
     return {
       reason: `${property} sets left and right separately`,
-      hint: 'use the logical longhands (margin-inline-start / margin-inline-end) or margin-inline / padding-inline',
+      hint: `use ${prop}-inline, or the longhands ${prop}-inline-start / ${prop}-inline-end`,
     };
   }
   if (prop === 'background-position' && values.some((v) => /^(left|right)$/i.test(v))) {

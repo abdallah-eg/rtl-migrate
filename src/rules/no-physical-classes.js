@@ -44,17 +44,18 @@ const rule = {
         const applyFix = (fixer) =>
           exact ? fixer.replaceTextRange([start, end], code) : fixer.replaceText(node, code);
 
-        changes.forEach((change, index) => {
+        for (const change of changes) {
           context.report({
             node,
             loc: locate(sourceCode, node, start + change.index, change.token.length, change.token),
             messageId: 'physical',
             data: { from: change.token, to: change.fixed },
-            // One fix per string, applied on the first reported utility: ESLint
-            // re-lints after fixing, so the rest clear in the same run.
-            fix: index === 0 ? applyFix : undefined,
+            // Every problem carries the same whole-string fix, so each one is
+            // reported as fixable; ESLint applies one of them per pass and the
+            // string is clean in that single pass.
+            fix: applyFix,
           });
-        });
+        }
       },
     );
   },

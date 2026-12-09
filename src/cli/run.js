@@ -23,6 +23,9 @@ function createEslint(cwd, { fix, tailwind, exclude }) {
       { ignores: exclude.map((pattern) => (pattern.includes('/') ? pattern : `**/${pattern}/**`)) },
       {
         files: [CODE_EXTENSIONS],
+        // Never inherit the project's own config: results must not depend on it,
+        // and its plugins may not be installed.
+        linterOptions: { reportUnusedDisableDirectives: 'off' },
         languageOptions: {
           parser: tsParser,
           parserOptions: { ecmaVersion: 'latest', sourceType: 'module', ecmaFeatures: { jsx: true } },
@@ -45,16 +48,20 @@ function collectEslintIssues(results, cwd) {
   const issues = [];
   for (const result of results) {
     for (const message of result.messages) {
+      // Ignore notices that are not about the code itself (unused disable
+      // directives and similar); only a fatal parse error is worth reporting.
+      if (!message.ruleId && !message.fatal) continue;
       const { from, to } = CHANGE_RULES.has(message.ruleId) ? quotedParts(message.message) : { from: null, to: null };
       issues.push({
         file: path.relative(cwd, result.filePath),
         line: message.line ?? 1,
         column: message.column ?? 1,
         rule: message.ruleId ?? 'parse-error',
+        fatal: Boolean(message.fatal),
         message: message.message,
         from,
         to,
-        kind: message.fix ? 'fix' : 'review',
+        kind: message.fatal ? 'review' : message.fix ? 'fix' : 'review',
         fixable: Boolean(message.fix),
         severity: message.severity === 2 ? 'error' : 'warning',
         lang: path.extname(result.filePath).slice(1),
