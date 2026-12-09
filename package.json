@@ -1,0 +1,31 @@
+{
+  "name": "rtl-migrate",
+  "version": "0.1.0",
+  "description": "Find and auto-fix what breaks Arabic (RTL) layouts in Tailwind + React: physical direction classes, hardcoded dir, physical CSS.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./eslint": "./src/index.js",
+    "./mapping": "./src/mapping.js",
+    "./package.json": "./package.json"
+  },
+  "bin": { "rtl-migrate": "./bin/cli.js" },
+  "files": ["bin", "src", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test",
+    "lint": "node --test"
+  },
+  "engines": { "node": ">=18.18" },
+  "keywords": [
+    "rtl", "arabic", "i18n", "tailwind", "tailwindcss", "eslint", "eslint-plugin",
+    "codemod", "ltr", "logical-properties", "react", "nextjs", "rtl-support"
+  ],
+  "license": "MIT",
+  "author": "Abdallah Mohamed",
+  "repository": { "type": "git", "url": "git+https://github.com/abdullahprocom/rtl-migrate.git" },
+  "dependencies": {
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^9.0.0",
+    "typescript": ">=5.0.0"
+  }
+}
