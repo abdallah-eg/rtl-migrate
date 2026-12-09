@@ -9,20 +9,45 @@
     "./mapping": "./src/mapping.js",
     "./package.json": "./package.json"
   },
-  "bin": { "rtl-migrate": "./bin/cli.js" },
-  "files": ["bin", "src", "README.md", "LICENSE"],
+  "bin": {
+    "rtl-migrate": "./bin/cli.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "test": "node --test",
-    "lint": "node --test"
+    "lint": "node --test",
+    "prepublishOnly": "npm test",
+    "demo": "node bin/cli.js examples/demo-app --report"
   },
-  "engines": { "node": ">=18.18" },
+  "engines": {
+    "node": ">=18.18"
+  },
   "keywords": [
-    "rtl", "arabic", "i18n", "tailwind", "tailwindcss", "eslint", "eslint-plugin",
-    "codemod", "ltr", "logical-properties", "react", "nextjs", "rtl-support"
+    "rtl",
+    "arabic",
+    "i18n",
+    "tailwind",
+    "tailwindcss",
+    "eslint",
+    "eslint-plugin",
+    "codemod",
+    "ltr",
+    "logical-properties",
+    "react",
+    "nextjs",
+    "rtl-support"
   ],
   "license": "MIT",
   "author": "Abdallah Mohamed",
-  "repository": { "type": "git", "url": "git+https://github.com/abdullahprocom/rtl-migrate.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abdullahprocom/rtl-migrate.git"
+  },
   "dependencies": {
     "@typescript-eslint/parser": "^8.0.0",
     "eslint": "^9.0.0",
