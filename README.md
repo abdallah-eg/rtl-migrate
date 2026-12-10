@@ -97,6 +97,10 @@ real diff from that run:
 +<input className="w-full border ps-10 pe-3 py-2 text-start" />
 ```
 
+The same report after `--fix` (`docs/report-after.png`):
+
+![rtl-migrate report after --fix](docs/report-after.png)
+
 The three it leaves alone are the ones that need a human: `dir="ltr"` on the
 email field and on the amount cell, and one four-value `padding` shorthand.
 
@@ -154,21 +158,24 @@ with the real compilers:
 ```css
 /* Tailwind 3.4.18: physical, breaks in RTL */
 .space-x-2 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-x-reverse: 0;
   margin-right: calc(0.5rem * var(--tw-space-x-reverse));
   margin-left: calc(0.5rem * calc(1 - var(--tw-space-x-reverse)));
 }
 
-/* Tailwind 4: logical, flips with the direction */
+/* Tailwind 4.3.5: logical, flips with the direction */
 :where(.space-x-2 > :not(:last-child)) {
-  margin-inline-start: calc(var(--spacing) * 2);
-  margin-inline-end: calc(var(--spacing) * 2);
+  --tw-space-x-reverse: 0;
+  margin-inline-start: calc(calc(var(--spacing) * 2) * var(--tw-space-x-reverse));
+  margin-inline-end: calc(calc(var(--spacing) * 2) * calc(1 - var(--tw-space-x-reverse)));
 }
 ```
 
 So on v4 `space-x-*` and `divide-x-*` are fine and stay quiet. On v3 they are
 real bugs that need `gap-*`, and `--tailwind 3` makes the tool say so. Checked on
-a real v3 project (`vercel/commerce`, tailwind 3.4.18): with the flag it reports
-`space-x-4` in `components/cart/modal.tsx`; without it, that file looks clean.
+`vercel/commerce` (67 files, now on Tailwind v4): `--tailwind 3` adds exactly one
+finding, the `space-x-4` in `components/cart/modal.tsx`, and without the flag
+that file looks clean.
 
 
 ## What it will not touch
@@ -184,10 +191,13 @@ a real v3 project (`vercel/commerce`, tailwind 3.4.18): with the flag it reports
   `.tsx` and CSS): 36 physical spots found, 23 rewritten automatically across 4
   files, 13 left as decisions for a human (`dir="ltr"` on numeric cells,
   `-translate-x-1/2` centering, four-value shorthands). Under a second.
-- `shadcn-ui/ui` (Tailwind v4, 4,668 files): 3,350 findings, no crash, no parse
+- `shadcn-ui/ui` (Tailwind v4, 4,668 files): 3,321 findings, no crash, no parse
   errors, and no `space-x` false alarms, which is the version flag doing its job.
-- `vercel/commerce` (Tailwind v3, 67 files): 36 findings, plus `space-x-4` when
-  run with `--tailwind 3`.
+- `vercel/commerce` (67 files): 36 findings, plus the `space-x-4` in
+  `components/cart/modal.tsx` when run with `--tailwind 3`.
+
+The report from that first run, before and after `--fix`:
+`docs/real-project-before.png`, `docs/real-project-after.png`.
 
 ## Why logical properties
 
@@ -220,8 +230,9 @@ npx rtl-migrate ./src --fix      # التعديل التلقائي
 npm test
 ```
 
-117 tests: the transform table, every rule through ESLint's `RuleTester`, and
-the CLI end to end (report, `--fix`, exit codes, `node_modules` skipped).
+118 tests: the transform table, every rule through ESLint's `RuleTester`, and
+the CLI end to end (report, `--fix`, exit codes, `node_modules` skipped, a
+directory given as an absolute path).
 
 ## License
 
