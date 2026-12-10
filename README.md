@@ -11,9 +11,15 @@ Their logical twins (`ms-4`, `start-0`, `text-start`, `rounded-s`) follow the te
 direction automatically. `rtl-migrate` finds the physical ones and rewrites them.
 
 ```bash
-npx rtl-migrate ./src --report    # see what is wrong, open rtl-report.html
-npx rtl-migrate ./src --fix       # rewrite the files
+git clone https://github.com/abdallah-eg/rtl-migrate
+cd rtl-migrate && npm install
+node bin/cli.js ./src --report    # list what is wrong, write rtl-report.html
+node bin/cli.js ./src --fix       # rewrite the files
 ```
+
+0.1.0 is not on npm yet, so `npx rtl-migrate` does not resolve today. From a
+clone, `node bin/cli.js` is the same command the package installs as
+`rtl-migrate`.
 
 No config file, no setup. It reads `.tsx`, `.ts`, `.jsx`, `.js`, `.css`, `.scss`.
 
@@ -57,7 +63,7 @@ the two-minute check needs no project of your own:
 
 ```bash
 npm install
-npx rtl-migrate examples/demo-app --report
+node bin/cli.js examples/demo-app --report
 ```
 
 That prints the list and writes `rtl-report.html`:
@@ -70,8 +76,8 @@ Run with --fix to rewrite the 34 fixable ones automatically.
 3 need a human decision (translate, gradient, dir="ltr", shorthands).
 ```
 
-Then `npx rtl-migrate examples/demo-app --fix` rewrites 34 of them, and this is a
-real diff from that run:
+Then `node bin/cli.js examples/demo-app --fix` rewrites 34 of them, and this is
+a real diff from that run:
 
 ```diff
  .card {
@@ -108,7 +114,8 @@ email field and on the amount cell, and one four-value `padding` shorthand.
 ## In ESLint
 
 The same rules ship as an ESLint plugin, so editors underline the problem while
-you type.
+you type. Install it into the project first (`npm i -D <path-to-this-repo>` until
+0.1.0 is on npm, then `npm i -D rtl-migrate`).
 
 ```js
 // eslint.config.js
