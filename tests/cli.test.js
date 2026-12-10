@@ -29,6 +29,7 @@ const files = {
 }
 `,
   'src/clean.tsx': `export const Clean = () => <div className="ms-4 text-start" />;\n`,
+  'src/legacy.tsx': `/* eslint-disable react/no-children-prop */\nexport const Legacy = () => <div className="ms-4" />;\n`,
   'node_modules/ignored/x.tsx': `export const X = () => <div className="ml-4" />;\n`,
 };
 
@@ -68,6 +69,8 @@ describe('cli', () => {
     assert.ok(rules.has('rtl/no-physical-css'));
     // node_modules is never scanned
     assert.ok(!result.issues.some((issue) => issue.file.includes('node_modules')));
+    // a disable comment for another project's rule is not an RTL issue
+    assert.ok(!result.issues.some((issue) => issue.rule === 'react/no-children-prop'));
   });
 
   it('fixes code and CSS in place with --fix', async () => {
@@ -96,6 +99,30 @@ describe('cli', () => {
     assert.deepEqual(fixable, []);
     const review = result.issues.filter((issue) => issue.kind === 'review');
     assert.ok(review.length >= 2, 'dir + translate-x stay as review items');
+  });
+
+  it('scans a directory given as an absolute path outside the cwd', async () => {
+    // Regression: ESLint resolves its file patterns from its own cwd, so a
+    // target outside that cwd used to match nothing and only the CSS files
+    // were reported.
+    const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'rtl-migrate-outside-'));
+    try {
+      await fs.mkdir(path.join(outside, 'app'), { recursive: true });
+      await fs.writeFile(
+        path.join(outside, 'app/page.tsx'),
+        'export default () => <div className="ml-4 text-left" />;\n',
+        'utf8',
+      );
+      await fs.writeFile(path.join(outside, 'app/page.css'), '.x { margin-left: 4px; }\n', 'utf8');
+
+      const { stdout } = await call([outside, '--json', '--fail-on', 'none'], { cwd: os.tmpdir() });
+      const result = JSON.parse(stdout);
+      assert.equal(result.summary.filesScanned, 2, `scanned ${result.summary.filesScanned}`);
+      assert.ok(result.issues.some((issue) => issue.rule === 'rtl/no-physical-classes'));
+      assert.ok(result.issues.some((issue) => issue.rule === 'rtl/no-physical-css'));
+    } finally {
+      await fs.rm(outside, { recursive: true, force: true });
+    }
   });
 
   it('writes a standalone HTML report', async () => {

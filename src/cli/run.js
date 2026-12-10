@@ -44,13 +44,43 @@ function createEslint(cwd, { fix, tailwind, exclude }) {
 
 const CHANGE_RULES = new Set(['rtl/no-physical-classes', 'rtl/no-physical-inline-styles']);
 
+// The only rules this tool owns. A file that disables a rule from another
+// project's config ("// eslint-disable-next-line react/no-children-prop")
+// makes ESLint emit "Definition for rule ... was not found", which is about
+// that project's setup, not about direction. Never report those.
+const OWN_RULES = new Set([
+  'rtl/no-physical-classes',
+  'rtl/no-physical-inline-styles',
+  'rtl/no-hardcoded-dir',
+  'rtl/no-physical-review',
+]);
+
+/**
+ * ESLint matches its `files` patterns against paths relative to its own cwd,
+ * and a path outside that cwd starts with ".." and matches nothing. So when a
+ * target sits outside the directory we were started in (an absolute path, or
+ * ../other-app), lint from the deepest directory that contains both.
+ */
+function lintBase(cwd, targets) {
+  let base = path.resolve(cwd);
+  for (const target of targets) {
+    const absolute = path.resolve(target);
+    while (absolute !== base && !absolute.startsWith(base + path.sep)) {
+      const parent = path.dirname(base);
+      if (parent === base) return base;
+      base = parent;
+    }
+  }
+  return base;
+}
+
 function collectEslintIssues(results, cwd) {
   const issues = [];
   for (const result of results) {
     for (const message of result.messages) {
       // Ignore notices that are not about the code itself (unused disable
       // directives and similar); only a fatal parse error is worth reporting.
-      if (!message.ruleId && !message.fatal) continue;
+      if (!message.fatal && !OWN_RULES.has(message.ruleId)) continue;
       const { from, to } = CHANGE_RULES.has(message.ruleId) ? quotedParts(message.message) : { from: null, to: null };
       issues.push({
         file: path.relative(cwd, result.filePath),
@@ -115,7 +145,8 @@ export async function run(options, { cwd = process.cwd() } = {}) {
   const startedAt = Date.now();
   const { styleFiles, lintTargets } = await resolveTargets(options.paths, cwd, options.exclude);
 
-  const linter = createEslint(cwd, { ...options, fix: false });
+  const base = lintBase(cwd, lintTargets);
+  const linter = createEslint(base, { ...options, fix: false });
   const results = await linter.lintFiles(lintTargets);
 
   const issues = [...collectEslintIssues(results, cwd)];
@@ -129,7 +160,7 @@ export async function run(options, { cwd = process.cwd() } = {}) {
   let fixed = 0;
   if (options.fix) {
     // JS/TS: let ESLint apply its own fixes and write the files.
-    const fixer = createEslint(cwd, { ...options, fix: true });
+    const fixer = createEslint(base, { ...options, fix: true });
     const fixedResults = await fixer.lintFiles(lintTargets);
     await ESLint.outputFixes(fixedResults);
     for (const issue of issues) {
